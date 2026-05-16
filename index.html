@@ -1,0 +1,794 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>Bloomé · Atelier Floral — Flores que transformam momentos em memórias</title>
+  <meta name="description" content="Bloomé Atelier Floral — floricultura premium. Buquês, casamentos, presentes e arranjos exclusivos com curadoria botânica refinada."/>
+
+  <!-- Fontes -->
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500&family=DM+Sans:wght@300;400;500;600&family=Playfair+Display:ital,wght@1,400;1,500&display=swap" rel="stylesheet"/>
+
+  <!-- Tailwind (utilitários pontuais) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Estilos do projeto -->
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- Atmosfera -->
+<div class="ambient"></div>
+<div class="grain"></div>
+<div id="petalLayer" aria-hidden="true"></div>
+
+<!-- ============================================================
+     CART OVERLAY + SIDEBAR
+     ============================================================ -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+
+<aside id="cartSidebar" role="complementary" aria-label="Cesta de flores">
+  <div style="padding:28px 28px 0">
+
+    <!-- Cabeçalho do carrinho -->
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+      <div>
+        <h2 class="font-display" style="font-size:2rem;line-height:1">Seu Atelier</h2>
+        <p style="font-size:13px;color:rgba(43,36,31,.55);margin-top:2px">cesta de flores</p>
+      </div>
+      <button onclick="closeCart()" aria-label="Fechar cesta"
+        style="width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(43,36,31,.15);background:transparent;cursor:pointer;font-size:18px;display:grid;place-items:center;transition:all .3s;color:var(--ink)"
+        onmouseover="this.style.background='var(--rose)'" onmouseout="this.style.background='transparent'">✕</button>
+    </div>
+
+    <!-- Estado vazio -->
+    <div id="cartEmpty" style="text-align:center;padding:60px 20px">
+      <div style="font-size:64px;margin-bottom:16px">🌸</div>
+      <p class="font-display" style="font-size:1.6rem;color:rgba(43,36,31,.6)">Sua cesta está vazia</p>
+      <p style="font-size:13px;color:rgba(43,36,31,.4);margin-top:8px">Adicione arranjos para começar</p>
+      <button onclick="closeCart()" class="btn-premium"
+        style="margin-top:24px;padding:12px 28px;border-radius:999px;background:var(--ink);color:var(--cream);border:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500">
+        Explorar Coleção
+      </button>
+    </div>
+
+    <!-- Lista de itens (preenchida via JS) -->
+    <div id="cartItems" style="display:none"></div>
+  </div>
+
+  <!-- Resumo / Checkout -->
+  <div id="cartSummary" style="display:none;position:sticky;bottom:0;background:linear-gradient(180deg,transparent 0%,rgba(251,246,238,1) 15%);padding:20px 28px 32px">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+      <span style="font-size:13px;color:rgba(43,36,31,.55)">Subtotal</span>
+      <span id="cartSubtotal" style="font-size:13px">R$ 0</span>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">
+      <span style="font-size:13px;color:rgba(43,36,31,.55)">Entrega elegante</span>
+      <span style="font-size:13px;color:var(--olived)">Grátis acima R$ 200</span>
+    </div>
+    <div style="height:1px;background:rgba(43,36,31,.1);margin:14px 0"></div>
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:20px">
+      <span class="font-display" style="font-size:1.3rem">Total</span>
+      <span class="font-display" id="cartTotal"
+        style="font-size:1.8rem;background:linear-gradient(120deg,#a87148,#c9a86a);-webkit-background-clip:text;background-clip:text;color:transparent">R$ 0</span>
+    </div>
+    <button class="btn-premium"
+      style="width:100%;padding:16px;border-radius:999px;background:var(--ink);color:var(--cream);border:none;font-family:'DM Sans',sans-serif;font-size:15px;font-weight:500"
+      onclick="alert('Redirecionando para o checkout... 💳')">
+      Finalizar Pedido →
+    </button>
+    <button onclick="closeCart();document.getElementById('contato').scrollIntoView({behavior:'smooth'})"
+      style="width:100%;padding:12px;border-radius:999px;border:1.5px solid rgba(43,36,31,.15);background:transparent;font-family:'DM Sans',sans-serif;font-size:14px;cursor:pointer;margin-top:10px;color:var(--ink);transition:all .3s"
+      onmouseover="this.style.background='rgba(43,36,31,.06)'" onmouseout="this.style.background='transparent'">
+      Personalizar Buquê
+    </button>
+  </div>
+</aside>
+
+<!-- Toast de confirmação -->
+<div id="cartToast" role="status" aria-live="polite">🌸 Adicionado à cesta!</div>
+
+<!-- ============================================================
+     NAVBAR
+     ============================================================ -->
+<header id="nav" role="banner">
+  <div style="max-width:1280px;margin:0 auto;padding:18px 40px;display:flex;align-items:center;justify-content:space-between">
+
+    <!-- Logo -->
+    <a href="#top" style="display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)" aria-label="Bloomé — página inicial">
+      <span style="width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f4ccd1,#d8c8e6);box-shadow:0 6px 20px rgba(244,204,209,.45)">
+        <svg viewBox="0 0 24 24" style="width:20px;height:20px" fill="#2b241f" aria-hidden="true">
+          <path d="M12 2c1.6 2 1.6 4 0 6 1.6-2 3.6-2 5 0-2 0-4 1-4 3 0-2-2-3-4-3 2 0 4-1 4-3-1.4 2-3.4 2-5 0-1.6 2-3.6 2-5 0 2 0 4 1 4 3 0-2 2-3 4-3-2 0-4-1-4-3 1.4 2 3.4 2 5 0Zm0 10a4 4 0 1 0 .001 8.001A4 4 0 0 0 12 12Z"/>
+        </svg>
+      </span>
+      <span class="font-display" style="font-size:1.6rem;letter-spacing:-.02em">Bloomé<span style="color:var(--rosedeep)">.</span></span>
+    </a>
+
+    <!-- Nav Desktop -->
+    <nav id="desktopNav" aria-label="Navegação principal" style="display:none;gap:36px;font-size:13.5px;letter-spacing:.02em">
+      <a class="story-link" href="#top"       style="text-decoration:none;color:var(--ink)">Início</a>
+      <a class="story-link" href="#colecoes"  style="text-decoration:none;color:var(--ink)">Coleções</a>
+      <a class="story-link" href="#loja"      style="text-decoration:none;color:var(--ink)">Loja</a>
+      <a class="story-link" href="#casamentos" style="text-decoration:none;color:var(--ink)">Casamentos</a>
+      <a class="story-link" href="#sobre"     style="text-decoration:none;color:var(--ink)">Sobre</a>
+      <a class="story-link" href="#contato"   style="text-decoration:none;color:var(--ink)">Contato</a>
+    </nav>
+
+    <!-- Ações -->
+    <div style="display:flex;align-items:center;gap:12px">
+      <button onclick="openCart()" aria-label="Abrir cesta de compras"
+        style="position:relative;width:44px;height:44px;border-radius:50%;border:1.5px solid rgba(43,36,31,.15);background:rgba(255,255,255,.5);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;font-size:18px;transition:all .3s"
+        onmouseover="this.style.background='var(--rose)'" onmouseout="this.style.background='rgba(255,255,255,.5)'">
+        🛒
+        <span id="cartBadge"
+          style="position:absolute;top:-4px;right:-4px;width:18px;height:18px;border-radius:50%;background:var(--rosedeep);color:#fff;font-size:10px;font-weight:600;display:none;place-items:center;font-family:'DM Sans',sans-serif"
+          aria-live="polite">0</span>
+      </button>
+      <a href="#loja" class="btn-premium" id="ctaBtn"
+        style="display:none;padding:11px 22px;border-radius:999px;background:var(--ink);color:var(--cream);text-decoration:none;font-size:13.5px;font-weight:500">
+        Fazer Pedido
+      </a>
+      <button id="menuBtn" aria-label="Abrir menu" aria-expanded="false"
+        style="width:40px;height:40px;border-radius:50%;border:1.5px solid rgba(43,36,31,.15);background:rgba(255,255,255,.45);backdrop-filter:blur(10px);cursor:pointer;font-size:18px">☰</button>
+    </div>
+  </div>
+
+  <!-- Menu mobile -->
+  <div id="mobileMenu" style="display:none;padding:0 20px 20px">
+    <div class="glass" style="border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:18px">
+      <a href="#top"        style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Início</a>
+      <a href="#colecoes"   style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Coleções</a>
+      <a href="#loja"       style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Loja</a>
+      <a href="#casamentos" style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Casamentos</a>
+      <a href="#sobre"      style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Sobre</a>
+      <a href="#contato"    style="text-decoration:none;color:var(--ink);font-family:'Cormorant Garamond',serif;font-size:1.4rem">Contato</a>
+      <a href="#loja" class="btn-premium"
+        style="text-align:center;padding:14px 24px;border-radius:999px;background:var(--ink);color:var(--cream);text-decoration:none;font-size:14px;font-weight:500">
+        Fazer Pedido
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section id="top" style="position:relative;padding:160px 40px 120px;overflow:hidden;max-width:100%">
+
+  <!-- Flores decorativas flutuantes -->
+  <div class="float-slow" aria-hidden="true"
+    style="position:absolute;left:-80px;top:80px;width:380px;height:380px;opacity:.55;pointer-events:none">
+    <svg viewBox="0 0 200 200" style="width:100%;height:100%">
+      <g class="spin-slow" style="transform-origin:100px 100px">
+        <g fill="#f4ccd1"><ellipse cx="100" cy="55" rx="22" ry="40"/><ellipse cx="145" cy="100" rx="40" ry="22"/><ellipse cx="100" cy="145" rx="22" ry="40"/><ellipse cx="55" cy="100" rx="40" ry="22"/></g>
+        <g fill="#e9a4ac" transform="rotate(45 100 100)"><ellipse cx="100" cy="55" rx="18" ry="34"/><ellipse cx="145" cy="100" rx="34" ry="18"/><ellipse cx="100" cy="145" rx="18" ry="34"/><ellipse cx="55" cy="100" rx="34" ry="18"/></g>
+        <circle cx="100" cy="100" r="16" fill="#c9a86a"/>
+      </g>
+    </svg>
+  </div>
+  <div class="float-slow" aria-hidden="true"
+    style="position:absolute;right:-100px;bottom:-40px;width:340px;height:340px;opacity:.45;pointer-events:none;animation-delay:-4s">
+    <svg viewBox="0 0 200 200" style="width:100%;height:100%">
+      <g class="spin-slow" style="transform-origin:100px 100px;animation-duration:55s">
+        <g fill="#d8c8e6"><ellipse cx="100" cy="55" rx="20" ry="36"/><ellipse cx="145" cy="100" rx="36" ry="20"/><ellipse cx="100" cy="145" rx="20" ry="36"/><ellipse cx="55" cy="100" rx="36" ry="20"/></g>
+        <circle cx="100" cy="100" r="13" fill="#c9a86a"/>
+      </g>
+    </svg>
+  </div>
+
+  <!-- Conteúdo -->
+  <div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:60px;align-items:center" id="heroGrid">
+
+    <!-- Texto -->
+    <div style="position:relative;z-index:2">
+      <div class="reveal glass"
+        style="display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:999px;font-size:11px;text-transform:uppercase;letter-spacing:.2em;color:var(--olived)">
+        <span style="width:6px;height:6px;border-radius:50%;background:var(--rosedeep);display:inline-block"></span>
+        Atelier Floral · Edição 2026
+      </div>
+
+      <h1 class="reveal font-display"
+        style="font-size:clamp(3rem,7vw,6rem);line-height:.96;margin-top:24px;letter-spacing:-.02em">
+        Flores que<br/>transformam<br/>
+        <span class="gradient-text font-italic" style="font-size:1.1em">momentos</span><br/>
+        em memórias 🌸
+      </h1>
+
+      <p class="reveal" style="margin-top:28px;max-width:500px;font-size:1.05rem;color:rgba(43,36,31,.7);line-height:1.7">
+        Composições botânicas exclusivas, feitas à mão por nossas floristas. Cada arranjo é um pequeno poema — colhido em estação, encantado em detalhe, entregue como uma carta de amor.
+      </p>
+
+      <div class="reveal" style="margin-top:36px;display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+        <a href="#loja" class="btn-premium"
+          style="display:inline-flex;align-items:center;gap:8px;padding:16px 30px;border-radius:999px;background:var(--ink);color:var(--cream);text-decoration:none;font-size:15px;font-weight:500">
+          Explorar Loja
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+        </a>
+        <a href="#casamentos" class="btn-premium glass"
+          style="display:inline-flex;align-items:center;gap:8px;padding:16px 30px;border-radius:999px;text-decoration:none;font-size:15px;font-weight:500;color:var(--ink)">
+          Casamentos
+        </a>
+      </div>
+
+      <!-- Estatísticas -->
+      <div class="reveal" style="margin-top:48px;display:flex;align-items:center;gap:32px;font-size:13.5px;color:rgba(43,36,31,.6)">
+        <div><div class="font-display" style="font-size:2.2rem;color:var(--ink);line-height:1">12k+</div>buquês entregues</div>
+        <div style="width:1px;height:40px;background:rgba(43,36,31,.15)"></div>
+        <div><div class="font-display" style="font-size:2.2rem;color:var(--ink);line-height:1">4.98<span style="color:var(--gold)">★</span></div>1.2k avaliações</div>
+        <div style="width:1px;height:40px;background:rgba(43,36,31,.15)" id="heroStat3"></div>
+        <div id="heroStat3Val"><div class="font-display" style="font-size:2.2rem;color:var(--ink);line-height:1">9</div>anos de atelier</div>
+      </div>
+    </div>
+
+    <!-- Imagem hero -->
+    <div id="heroImg" style="position:relative">
+      <div class="glow-ring" style="position:relative;max-width:480px;margin:0 auto">
+        <div class="float-slow glass" style="border-radius:36px;padding:12px;box-shadow:0 50px 120px -40px rgba(233,164,172,.6)">
+          <div style="position:relative;border-radius:28px;overflow:hidden">
+            <img src="https://images.unsplash.com/photo-1561181286-d3fee7d55364?w=900&q=80&auto=format&fit=crop"
+                 alt="Bouquet Aurore — edição limitada Bloomé"
+                 style="width:100%;height:520px;object-fit:cover;display:block"/>
+            <div style="position:absolute;inset:0;background:linear-gradient(180deg,transparent 50%,rgba(43,36,31,.45) 100%);border-radius:28px"></div>
+            <div style="position:absolute;left:20px;right:20px;bottom:20px;display:flex;align-items:flex-end;justify-content:space-between;color:#fff">
+              <div>
+                <div style="font-size:11px;text-transform:uppercase;letter-spacing:.25em;opacity:.85">Edição limitada</div>
+                <div class="font-display" style="font-size:1.5rem;margin-top:4px">Bouquet « Aurore »</div>
+              </div>
+              <span class="glass-dark" style="padding:6px 14px;border-radius:999px;font-size:13px">R$ 489</span>
+            </div>
+          </div>
+        </div>
+        <!-- Badges flutuantes -->
+        <div class="float-slow glass" aria-hidden="true"
+          style="position:absolute;left:-20px;top:28px;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;animation-delay:-2s;box-shadow:0 10px 30px rgba(43,36,31,.12)">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--rose);display:grid;place-items:center;font-size:18px">🌷</div>
+          <div style="font-size:12px;line-height:1.4"><div style="font-weight:600">Colhido hoje</div><div style="color:rgba(43,36,31,.55)">Frescor 24h</div></div>
+        </div>
+        <div class="float-slow glass" aria-hidden="true"
+          style="position:absolute;right:-16px;bottom:60px;border-radius:18px;padding:12px 14px;display:flex;align-items:center;gap:12px;animation-delay:-5s;box-shadow:0 10px 30px rgba(43,36,31,.12)">
+          <div style="width:38px;height:38px;border-radius:50%;background:var(--lilac);display:grid;place-items:center;font-size:18px">✦</div>
+          <div style="font-size:12px;line-height:1.4"><div style="font-weight:600">Entrega elegante</div><div style="color:rgba(43,36,31,.55)">Caixa assinada</div></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     MARQUEE — PRESS
+     ============================================================ -->
+<section aria-label="Menções na imprensa"
+  style="padding:20px 0;border-top:1px solid rgba(43,36,31,.1);border-bottom:1px solid rgba(43,36,31,.1);background:rgba(251,246,238,.4);backdrop-filter:blur(8px)">
+  <div style="overflow:hidden">
+    <div class="marquee" style="white-space:nowrap" aria-hidden="true">
+      <!-- Linha 1 -->
+      <div style="display:flex;gap:64px;padding-right:64px">
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Vogue</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Casa Vogue</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Harper's Bazaar</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Elle Decor</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Wallpaper*</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Architectural Digest</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Town &amp; Country</span><span style="color:var(--rosedeep)">✦</span>
+      </div>
+      <!-- Linha duplicada (loop) -->
+      <div style="display:flex;gap:64px;padding-right:64px">
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Vogue</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Casa Vogue</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Harper's Bazaar</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Elle Decor</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Wallpaper*</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Architectural Digest</span><span style="color:var(--rosedeep)">✦</span>
+        <span class="font-display" style="font-size:1.8rem;color:rgba(43,36,31,.65)">Town &amp; Country</span><span style="color:var(--rosedeep)">✦</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     COLEÇÕES
+     ============================================================ -->
+<section id="colecoes" style="padding:120px 40px;position:relative">
+  <div style="max-width:1280px;margin:0 auto">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:24px;margin-bottom:56px">
+      <div>
+        <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Coleções</div>
+        <h2 class="reveal font-display" style="font-size:clamp(2.5rem,5vw,4rem);margin-top:12px;line-height:1">
+          Curadoria botânica<br/><span class="gradient-text font-italic">edição atelier</span>
+        </h2>
+      </div>
+      <p class="reveal" style="max-width:400px;color:rgba(43,36,31,.65);line-height:1.7">
+        Seis universos florais desenhados por nossas curadoras — cada um com paleta, perfume e história próprios.
+      </p>
+    </div>
+    <!-- Cards preenchidos via JS -->
+    <div id="cardsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:28px"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     LOJA
+     ============================================================ -->
+<section id="loja" style="padding:100px 40px;position:relative;background:linear-gradient(180deg,rgba(244,204,209,.12) 0%,transparent 40%)">
+  <div style="max-width:1280px;margin:0 auto">
+
+    <!-- Título -->
+    <div style="text-align:center;max-width:680px;margin:0 auto 56px">
+      <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Boutique Bloomé</div>
+      <h2 class="reveal font-display" style="font-size:clamp(2.5rem,5vw,4.2rem);margin-top:12px;line-height:1">
+        Flores para cada<br/><span class="gradient-text font-italic">momento especial</span>
+      </h2>
+      <p class="reveal" style="margin-top:16px;color:rgba(43,36,31,.65);line-height:1.7">
+        Cada peça é preparada no dia da entrega, com flores selecionadas na madrugada.
+      </p>
+    </div>
+
+    <!-- Filtros -->
+    <div class="reveal" id="filterRow" style="display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-bottom:48px">
+      <button class="filter-pill active" data-cat="Todos"       onclick="filterProducts(this,'Todos')">Todos</button>
+      <button class="filter-pill"       data-cat="Buquês"      onclick="filterProducts(this,'Buquês')">Buquês</button>
+      <button class="filter-pill"       data-cat="Arranjos"    onclick="filterProducts(this,'Arranjos')">Arranjos</button>
+      <button class="filter-pill"       data-cat="Flores Secas" onclick="filterProducts(this,'Flores Secas')">Flores Secas</button>
+      <button class="filter-pill"       data-cat="Presentes"   onclick="filterProducts(this,'Presentes')">Presentes</button>
+      <button class="filter-pill"       data-cat="Casamento"   onclick="filterProducts(this,'Casamento')">Casamento</button>
+    </div>
+
+    <!-- Grid de produtos (preenchido via JS) -->
+    <div id="productsGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CASAMENTOS
+     ============================================================ -->
+<section id="casamentos" style="padding:120px 40px;position:relative">
+  <div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:56px;align-items:center" id="weddingGrid">
+
+    <!-- Imagem -->
+    <div class="reveal" style="position:relative">
+      <img src="https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=1200&q=80&auto=format&fit=crop"
+           alt="Decoração floral para casamento pelo Atelier Bloomé"
+           style="border-radius:36px;width:100%;height:560px;object-fit:cover;box-shadow:0 60px 120px -40px rgba(43,36,31,.45)"/>
+      <div class="float-slow glass"
+        style="position:absolute;bottom:-20px;right:-12px;border-radius:24px;padding:20px 24px;box-shadow:0 20px 50px rgba(43,36,31,.18)">
+        <div class="font-display" style="font-size:2.5rem;line-height:1">+240</div>
+        <div style="font-size:12px;color:rgba(43,36,31,.6);margin-top:4px;max-width:160px">cerimônias assinadas pelo atelier</div>
+      </div>
+    </div>
+
+    <!-- Texto -->
+    <div>
+      <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Casamentos &amp; Eventos</div>
+      <h3 class="reveal font-display" style="font-size:clamp(2.4rem,5vw,4rem);margin-top:12px;line-height:1">
+        O seu sim,<br/><span class="gradient-text font-italic">em pétalas</span>.
+      </h3>
+      <p class="reveal" style="margin-top:24px;color:rgba(43,36,31,.7);font-size:1.05rem;line-height:1.75;max-width:520px">
+        Da cerimônia íntima ao destination wedding, criamos paisagens florais sob medida — com mood board, prova de arranjo e curadoria de paleta.
+      </p>
+      <ul class="reveal" style="margin-top:32px;display:flex;flex-direction:column;gap:14px;color:rgba(43,36,31,.8);list-style:none">
+        <li style="display:flex;gap:14px;align-items:flex-start"><span style="color:var(--gold);font-size:1.1rem;margin-top:2px">✦</span><div><strong>Consultoria floral completa</strong><br/><span style="font-size:13px;color:rgba(43,36,31,.55)">Mood board, paleta de cores e prova presencial</span></div></li>
+        <li style="display:flex;gap:14px;align-items:flex-start"><span style="color:var(--gold);font-size:1.1rem;margin-top:2px">✦</span><div><strong>Buquê da noiva — edição única</strong><br/><span style="font-size:13px;color:rgba(43,36,31,.55)">Personalizado com as suas flores favoritas</span></div></li>
+        <li style="display:flex;gap:14px;align-items:flex-start"><span style="color:var(--gold);font-size:1.1rem;margin-top:2px">✦</span><div><strong>Cenografia botânica completa</strong><br/><span style="font-size:13px;color:rgba(43,36,31,.55)">Altares, mesas e instalações florais</span></div></li>
+        <li style="display:flex;gap:14px;align-items:flex-start"><span style="color:var(--gold);font-size:1.1rem;margin-top:2px">✦</span><div><strong>Atendimento em todo o Brasil</strong><br/><span style="font-size:13px;color:rgba(43,36,31,.55)">Logística especializada para destinos</span></div></li>
+      </ul>
+      <a href="#contato" class="reveal btn-premium"
+        style="margin-top:40px;display:inline-flex;align-items:center;gap:8px;padding:16px 30px;border-radius:999px;background:var(--ink);color:var(--cream);text-decoration:none;font-size:15px;font-weight:500">
+        Agendar consulta →
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     SOBRE
+     ============================================================ -->
+<section id="sobre" style="padding:120px 40px;position:relative">
+  <div style="max-width:1280px;margin:0 auto;display:grid;grid-template-columns:1fr;gap:56px;align-items:center" id="aboutGrid">
+
+    <!-- Foto -->
+    <div class="reveal" style="position:relative">
+      <div style="position:absolute;top:-20px;left:-20px;width:80px;height:80px;border-radius:50%;background:rgba(244,204,209,.65);filter:blur(20px)"></div>
+      <img src="https://images.unsplash.com/photo-1597305877032-0668b3c6413a?w=1000&q=80&auto=format&fit=crop"
+           alt="Mariana Cordeiro — florista chefe e fundadora do Atelier Bloomé"
+           style="border-radius:36px;width:100%;height:560px;object-fit:cover"/>
+      <div class="float-slow glass"
+        style="position:absolute;right:-16px;top:28px;border-radius:50%;width:80px;height:80px;display:grid;place-items:center;font-size:11px;text-align:center;line-height:1.3;font-weight:500;animation-delay:-3s">
+        Premium<br/>Atelier
+      </div>
+    </div>
+
+    <!-- Texto -->
+    <div>
+      <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Sobre o atelier</div>
+      <h3 class="reveal font-display" style="font-size:clamp(2.4rem,5vw,4rem);margin-top:12px;line-height:1">
+        Nove anos cultivando<br/><span class="gradient-text font-italic">beleza com afeto</span>.
+      </h3>
+      <p class="reveal" style="margin-top:28px;font-size:1.05rem;color:rgba(43,36,31,.72);line-height:1.8;max-width:560px">
+        Bloomé nasceu num pequeno ateliê em Pinheiros como um diário botânico de Mariana Cordeiro.
+        Hoje, é uma casa floral reconhecida por unir técnica europeia, flores brasileiras e uma sensibilidade quase literária — onde cada buquê conta uma história única.
+      </p>
+
+      <!-- Valores -->
+      <div class="reveal" style="margin-top:36px;display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="glass" style="border-radius:20px;padding:18px"><div style="font-size:24px;margin-bottom:8px">🌱</div><div style="font-weight:600;font-size:14px">Sustentável</div><div style="font-size:12px;color:rgba(43,36,31,.55);margin-top:4px">Flores de estação, fornecedores locais</div></div>
+        <div class="glass" style="border-radius:20px;padding:18px"><div style="font-size:24px;margin-bottom:8px">✂️</div><div style="font-weight:600;font-size:14px">Artesanal</div><div style="font-size:12px;color:rgba(43,36,31,.55);margin-top:4px">Cada peça montada à mão</div></div>
+        <div class="glass" style="border-radius:20px;padding:18px"><div style="font-size:24px;margin-bottom:8px">📦</div><div style="font-weight:600;font-size:14px">Embalagem Premium</div><div style="font-size:12px;color:rgba(43,36,31,.55);margin-top:4px">Caixas assinadas com cartão</div></div>
+        <div class="glass" style="border-radius:20px;padding:18px"><div style="font-size:24px;margin-bottom:8px">🚀</div><div style="font-weight:600;font-size:14px">Entrega Rápida</div><div style="font-size:12px;color:rgba(43,36,31,.55);margin-top:4px">Mesmo dia em São Paulo</div></div>
+      </div>
+
+      <!-- Assinatura -->
+      <div class="reveal" style="margin-top:36px;display:flex;align-items:center;gap:20px">
+        <svg viewBox="0 0 220 60" style="height:56px;color:var(--ink)" aria-hidden="true">
+          <text x="0" y="44" font-family="Cormorant Garamond" font-style="italic" font-size="40" fill="currentColor">Mariana C.</text>
+        </svg>
+        <div style="font-size:13px;color:rgba(43,36,31,.55)">Florista chefe<br/>&amp; fundadora</div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     GALERIA
+     ============================================================ -->
+<section id="presentes" style="padding:100px 40px">
+  <div style="max-width:1280px;margin:0 auto">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;flex-wrap:wrap;gap:24px;margin-bottom:48px">
+      <div>
+        <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Galeria · @bloome.atelier</div>
+        <h3 class="reveal font-display" style="font-size:clamp(2.4rem,5vw,4rem);margin-top:12px;line-height:1">
+          Diário<br/><span class="gradient-text font-italic">editorial</span>
+        </h3>
+      </div>
+      <a class="reveal story-link" href="#" style="font-size:14px;text-decoration:none;color:var(--ink)">Ver no Instagram →</a>
+    </div>
+    <!-- Masonry preenchida via JS -->
+    <div id="gallery" class="pin-grid"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     DEPOIMENTOS
+     ============================================================ -->
+<section style="padding:100px 40px;position:relative">
+  <div style="max-width:1280px;margin:0 auto">
+    <div style="text-align:center;max-width:560px;margin:0 auto 56px">
+      <div class="reveal" style="font-size:11px;text-transform:uppercase;letter-spacing:.3em;color:var(--olived)">Vozes que florescem</div>
+      <h3 class="reveal font-display" style="font-size:clamp(2.4rem,5vw,4rem);margin-top:12px;line-height:1">
+        O que dizem<br/><span class="gradient-text font-italic">nossos clientes</span>
+      </h3>
+    </div>
+    <!-- Depoimentos preenchidos via JS -->
+    <div id="testimonials" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:24px"></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA / CONTATO
+     ============================================================ -->
+<section id="contato" style="padding:100px 40px">
+  <div style="max-width:1000px;margin:0 auto">
+    <div class="reveal"
+      style="position:relative;border-radius:40px;overflow:hidden;padding:80px 60px;text-align:center;background:radial-gradient(120% 100% at 50% 0%,#f4ccd1 0%,#efe2cf 50%,#d8c8e6 100%)">
+      <div class="spin-slow" aria-hidden="true"
+        style="position:absolute;inset:0;opacity:.28;background:conic-gradient(from 90deg,transparent,rgba(255,255,255,.65),transparent 30%);pointer-events:none"></div>
+      <h3 class="reveal font-display" style="font-size:clamp(2.4rem,5vw,4.5rem);line-height:1;position:relative">
+        Vamos perfumar<br/><span class="font-italic">o seu próximo capítulo</span>?
+      </h3>
+      <p class="reveal" style="margin-top:20px;max-width:500px;margin-left:auto;margin-right:auto;color:rgba(43,36,31,.7);position:relative">
+        Conte-nos sobre o momento. Preparamos uma proposta floral única em até 24 horas.
+      </p>
+      <!-- Formulário CTA -->
+      <div class="reveal"
+        style="margin-top:36px;max-width:480px;margin-left:auto;margin-right:auto;display:flex;flex-wrap:wrap;gap:10px;padding:8px;border-radius:999px;background:rgba(255,255,255,.55);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.75);position:relative">
+        <input type="email" placeholder="seu@email.com" aria-label="Seu e-mail"
+          style="flex:1;background:transparent;border:none;outline:none;padding:12px 16px;font-family:'DM Sans',sans-serif;font-size:14px;color:var(--ink);min-width:180px"/>
+        <button class="btn-premium"
+          style="padding:12px 24px;border-radius:999px;background:var(--ink);color:var(--cream);border:none;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;cursor:pointer">
+          Quero meu buquê
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     RODAPÉ
+     ============================================================ -->
+<footer style="position:relative;overflow:hidden;color:var(--cream);background:radial-gradient(ellipse 100% 80% at 10% 0%,#3d2f27 0%,#1f1510 50%,#150e0a 100%)">
+
+  <!-- Orbs decorativos -->
+  <div class="footer-orb" style="width:520px;height:520px;top:-120px;left:-160px;opacity:.28;background:radial-gradient(circle,#e9a4ac,transparent 70%)"></div>
+  <div class="footer-orb" style="width:420px;height:420px;top:20%;right:-120px;opacity:.18;background:radial-gradient(circle,#d8c8e6,transparent 70%)"></div>
+  <div class="footer-orb" style="width:380px;height:380px;bottom:200px;left:30%;opacity:.14;background:radial-gradient(circle,#c9a86a,transparent 70%)"></div>
+
+  <!-- Estrelas (preenchidas via JS) -->
+  <div id="footerStars" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+
+  <!-- Divisor shimmer -->
+  <div class="footer-divider"></div>
+
+  <!-- Conteúdo principal -->
+  <div style="position:relative;max-width:1280px;margin:0 auto;padding:80px 40px 40px">
+
+    <!-- Grade principal do rodapé -->
+    <div style="display:grid;grid-template-columns:1fr;gap:48px;padding-bottom:56px;border-bottom:1px solid rgba(255,255,255,.08)">
+
+      <!-- Marca -->
+      <div id="footerBrand">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
+          <span style="width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#f4ccd1,#d8c8e6)">
+            <svg viewBox="0 0 24 24" style="width:24px;height:24px" fill="#2b241f" aria-hidden="true">
+              <path d="M12 2c1.6 2 1.6 4 0 6 1.6-2 3.6-2 5 0-2 0-4 1-4 3 0-2-2-3-4-3 2 0 4-1 4-3-1.4 2-3.4 2-5 0-1.6 2-3.6 2-5 0 2 0 4 1 4 3 0-2 2-3 4-3-2 0-4-1-4-3 1.4 2 3.4 2 5 0Zm0 10a4 4 0 1 0 .001 8.001A4 4 0 0 0 12 12Z"/>
+            </svg>
+          </span>
+          <span class="font-display" style="font-size:2.2rem;letter-spacing:-.02em">Bloomé<span style="color:var(--rosedeep)">.</span></span>
+        </div>
+        <p style="color:rgba(251,246,238,.58);line-height:1.7;max-width:340px;font-size:14px">
+          Atelier floral premium em São Paulo. Buquês artesanais, casamentos e presentes que perfumam memórias — desde 2016.
+        </p>
+        <!-- Social -->
+        <div style="margin-top:28px;display:flex;flex-wrap:wrap;gap:8px">
+          <a href="#" class="social-pill"><em class="social-icon">IG</em> Instagram</a>
+          <a href="#" class="social-pill"><em class="social-icon">Pin</em> Pinterest</a>
+          <a href="#" class="social-pill"><em class="social-icon">Tk</em> TikTok</a>
+          <a href="#" class="social-pill"><em class="social-icon">Yt</em> YouTube</a>
+        </div>
+        <!-- Badge de avaliação -->
+        <div style="margin-top:28px;display:inline-flex;align-items:center;gap:14px;padding:14px 20px;border-radius:20px;background:rgba(201,168,106,.1);border:1px solid rgba(201,168,106,.25)">
+          <div style="font-size:28px">🌟</div>
+          <div>
+            <div class="font-display" style="font-size:1.4rem;color:var(--gold)">4.98 / 5.0</div>
+            <div style="color:rgba(251,246,238,.5);font-size:12px;margin-top:2px">1.247 avaliações verificadas</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Colunas de navegação -->
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:36px" id="footerNav">
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.28em;margin-bottom:20px;color:rgba(201,168,106,.75)">Atelier</div>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:12px">
+            <li><a href="#colecoes"  class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Coleções</a></li>
+            <li><a href="#loja"      class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Loja Online</a></li>
+            <li><a href="#casamentos" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Casamentos</a></li>
+            <li><a href="#presentes" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Presentes</a></li>
+            <li><a href="#sobre"    class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Sobre nós</a></li>
+            <li><a href="#"         class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Lookbook</a></li>
+          </ul>
+        </div>
+        <div>
+          <div style="font-size:11px;text-transform:uppercase;letter-spacing:.28em;margin-bottom:20px;color:rgba(201,168,106,.75)">Suporte</div>
+          <ul style="list-style:none;display:flex;flex-direction:column;gap:12px">
+            <li><a href="#" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">FAQ</a></li>
+            <li><a href="#" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Entrega</a></li>
+            <li><a href="#" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Cuidados florais</a></li>
+            <li><a href="#" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Trocas &amp; Devoluções</a></li>
+            <li><a href="#contato" class="story-link" style="text-decoration:none;color:rgba(251,246,238,.72);font-size:14px" onmouseover="this.style.color='#fbf6ee'" onmouseout="this.style.color='rgba(251,246,238,.72)'">Contato</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- Newsletter -->
+      <div id="footerNewsletter">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:.28em;margin-bottom:8px;color:rgba(201,168,106,.75)">Newsletter</div>
+        <p class="font-display" style="font-size:1.7rem;line-height:1.2;margin-bottom:20px">
+          Receba flores<br/><span style="color:var(--rosedeep);font-style:italic">no seu inbox</span>
+        </p>
+        <p style="color:rgba(251,246,238,.5);font-size:13px;margin-bottom:20px;line-height:1.6">
+          Novidades sazonais, edições limitadas e conteúdo botânico exclusivo.
+        </p>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <input type="email" placeholder="seu@email.com" class="footer-input" aria-label="Seu e-mail para newsletter"/>
+          <button class="btn-premium"
+            style="padding:14px 24px;border-radius:999px;font-family:'DM Sans',sans-serif;font-size:14px;font-weight:500;border:none;cursor:pointer;background:linear-gradient(135deg,#c9a86a,#a87148);color:#fbf6ee">
+            Quero receber ✦
+          </button>
+        </div>
+        <!-- Contato -->
+        <address style="margin-top:28px;display:flex;flex-direction:column;gap:10px;color:rgba(251,246,238,.5);font-size:13px;font-style:normal">
+          <div style="display:flex;align-items:center;gap:10px"><span style="color:var(--gold)">◈</span> Rua das Camélias, 128 · Pinheiros · SP</div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="color:var(--gold)">◈</span> +55 11 99999-0123</div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="color:var(--gold)">◈</span> ola@bloome.atelier</div>
+        </address>
+      </div>
+
+    </div><!-- /grade principal -->
+
+    <!-- Estatísticas -->
+    <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:14px;padding:48px 0;border-bottom:1px solid rgba(255,255,255,.08)" id="footerStats">
+      <div class="stat-card"><div class="font-display" style="font-size:2.5rem;color:var(--gold)">12k+</div><div style="color:rgba(251,246,238,.5);font-size:12px;margin-top:4px">buquês entregues</div></div>
+      <div class="stat-card"><div class="font-display" style="font-size:2.5rem;color:var(--rosedeep)">+240</div><div style="color:rgba(251,246,238,.5);font-size:12px;margin-top:4px">casamentos assinados</div></div>
+      <div class="stat-card"><div class="font-display" style="font-size:2.5rem;color:var(--lilac)">9 anos</div><div style="color:rgba(251,246,238,.5);font-size:12px;margin-top:4px">de atelier em SP</div></div>
+      <div class="stat-card"><div class="font-display" style="font-size:2.5rem;color:var(--gold)">4.98★</div><div style="color:rgba(251,246,238,.5);font-size:12px;margin-top:4px">avaliação média</div></div>
+    </div>
+
+  </div><!-- /container -->
+
+  <!-- ============================================================
+       CENA DO CARRINHO ANIMADO
+       ============================================================ -->
+  <div class="footer-road" id="cartScene">
+    <div class="road-surface"></div>
+    <!-- Brilho da estrada -->
+    <div aria-hidden="true"
+      style="position:absolute;bottom:0;left:50%;transform:translateX(-50%);width:320px;height:50px;pointer-events:none;background:radial-gradient(ellipse 55% 85% at 50% 100%,rgba(201,168,106,.18),transparent 70%)"></div>
+    <!-- Estrelas + rastro (preenchidos via JS) -->
+    <div id="starsContainer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+    <div id="trailContainer" style="position:absolute;inset:0;pointer-events:none;overflow:hidden"></div>
+
+    <!-- SVG do carrinho -->
+    <div class="cart-container" id="cartEl" aria-hidden="true">
+      <div class="cart-body-group">
+        <svg width="310" height="200" viewBox="0 0 310 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <radialGradient id="cg1" cx="50%" cy="25%" r="75%"><stop offset="0%" stop-color="#f7ece0"/><stop offset="100%" stop-color="#c9a86a"/></radialGradient>
+            <radialGradient id="cg2" cx="50%" cy="0%" r="100%"><stop offset="0%" stop-color="#debb8e"/><stop offset="100%" stop-color="#8c6239"/></radialGradient>
+            <linearGradient id="wg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#3e2e1e"/><stop offset="100%" stop-color="#1e130a"/></linearGradient>
+            <linearGradient id="sg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#d4a860"/><stop offset="100%" stop-color="#a06830"/></linearGradient>
+            <linearGradient id="rg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f9d8de"/><stop offset="100%" stop-color="#eda8b4"/></linearGradient>
+            <filter id="glow2"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+            <filter id="petalG"><feGaussianBlur stdDeviation="2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+          </defs>
+          <!-- Flores -->
+          <g class="flower-sway" transform="translate(78,0)">
+            <path d="M46 100 Q43 72 36 52" stroke="#4a6040" stroke-width="3" stroke-linecap="round"/>
+            <path d="M62 100 Q64 68 72 46" stroke="#6a8856" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M80 100 Q85 70 90 50" stroke="#4a6040" stroke-width="2.5" stroke-linecap="round"/>
+            <path d="M96 100 Q100 72 106 55" stroke="#6a8856" stroke-width="2" stroke-linecap="round"/>
+            <path d="M55 100 Q50 78 44 64" stroke="#5a7048" stroke-width="2" stroke-linecap="round"/>
+            <path d="M44 80 Q32 68 28 76 Q36 86 44 80Z" fill="#6a8856" opacity=".85"/>
+            <path d="M68 80 Q80 68 86 76 Q78 86 68 80Z" fill="#4a6040" opacity=".8"/>
+            <path d="M56 88 Q46 78 42 84 Q50 92 56 88Z" fill="#6a8856" opacity=".7"/>
+            <path d="M84 75 Q94 66 98 73 Q90 82 84 75Z" fill="#4a6040" opacity=".65"/>
+          </g>
+          <!-- Rosa central -->
+          <g class="petal-pulse" transform="translate(138,50)" filter="url(#petalG)">
+            <ellipse rx="20" ry="10" transform="rotate(0)"   fill="#f0a0b0" opacity=".8"/>
+            <ellipse rx="20" ry="10" transform="rotate(45)"  fill="#f0a0b0" opacity=".8"/>
+            <ellipse rx="20" ry="10" transform="rotate(90)"  fill="#eda0b0" opacity=".8"/>
+            <ellipse rx="20" ry="10" transform="rotate(135)" fill="#f4b0c0" opacity=".8"/>
+            <ellipse rx="14" ry="7" transform="rotate(22)"   fill="#f4ccd1" opacity=".9"/>
+            <ellipse rx="14" ry="7" transform="rotate(67)"   fill="#f4ccd1" opacity=".9"/>
+            <ellipse rx="14" ry="7" transform="rotate(112)"  fill="#f2c8ce" opacity=".9"/>
+            <ellipse rx="14" ry="7" transform="rotate(157)"  fill="#f4ccd1" opacity=".9"/>
+            <circle r="8" fill="#e9a4ac"/><circle r="4" fill="#c9a86a"/><circle r="2" fill="#f0d48a"/>
+          </g>
+          <!-- Rosa lilás -->
+          <g class="petal-pulse" transform="translate(108,62)" style="animation-delay:-.55s" filter="url(#petalG)">
+            <ellipse rx="16" ry="8" transform="rotate(0)"   fill="#c4aedd" opacity=".85"/>
+            <ellipse rx="16" ry="8" transform="rotate(60)"  fill="#c4aedd" opacity=".85"/>
+            <ellipse rx="16" ry="8" transform="rotate(120)" fill="#caaedd" opacity=".85"/>
+            <ellipse rx="11" ry="5.5" transform="rotate(30)"  fill="#ddd0ee" opacity=".9"/>
+            <ellipse rx="11" ry="5.5" transform="rotate(90)"  fill="#ddd0ee" opacity=".9"/>
+            <ellipse rx="11" ry="5.5" transform="rotate(150)" fill="#ddd0ee" opacity=".9"/>
+            <circle r="6" fill="#b088cc"/><circle r="2.8" fill="#c9a86a"/>
+          </g>
+          <!-- Peônia creme -->
+          <g class="petal-pulse" transform="translate(168,64)" style="animation-delay:-1s" filter="url(#petalG)">
+            <ellipse rx="17" ry="9" transform="rotate(15)"  fill="#f5eddf" opacity=".9"/>
+            <ellipse rx="17" ry="9" transform="rotate(75)"  fill="#f5eddf" opacity=".9"/>
+            <ellipse rx="17" ry="9" transform="rotate(135)" fill="#f3e8d8" opacity=".9"/>
+            <ellipse rx="12" ry="6" transform="rotate(45)"  fill="#fbf6ee" opacity=".95"/>
+            <ellipse rx="12" ry="6" transform="rotate(105)" fill="#fbf6ee" opacity=".95"/>
+            <circle r="7" fill="#ece0d0"/><circle r="3.5" fill="#c9a86a"/>
+          </g>
+          <!-- Flores acento -->
+          <g transform="translate(120,42)" class="petal-pulse" style="animation-delay:-1.4s"><circle r="10" fill="#fce0e4" opacity=".9"/><circle r="5" fill="#e9a4ac"/><circle r="2" fill="#c9a86a"/></g>
+          <g transform="translate(154,44)" class="petal-pulse" style="animation-delay:-.7s"><circle r="9" fill="#dccef0" opacity=".85"/><circle r="4.5" fill="#b48bc6"/><circle r="1.8" fill="#e8d898"/></g>
+          <g transform="translate(96,50)"  class="petal-pulse" style="animation-delay:-1.8s"><circle r="8" fill="#f9d4d8" opacity=".8"/><circle r="4" fill="#e0909a"/></g>
+          <!-- Gypsophila -->
+          <g transform="translate(88,30)" opacity=".6"><circle cx="0" cy="0" r="2.5" fill="#fff8f2"/><circle cx="6" cy="-4" r="2" fill="#fff8f2"/><circle cx="-5" cy="-3" r="2" fill="#f0e8d8"/><circle cx="3" cy="-10" r="2.5" fill="#fff8f2"/><circle cx="-2" cy="-8" r="1.5" fill="#f0e8d8"/></g>
+          <g transform="translate(180,28)" opacity=".55"><circle cx="0" cy="0" r="2.5" fill="#fff8f2"/><circle cx="-5" cy="-4" r="2" fill="#fff8f2"/><circle cx="4" cy="-7" r="2" fill="#f0e8d8"/><circle cx="-1" cy="-11" r="2" fill="#fff8f2"/></g>
+          <!-- Pampas -->
+          <g transform="translate(94,18)" opacity=".5"><path d="M0 0 Q5 12 3 26" stroke="#f2ead8" stroke-width="1.8" stroke-linecap="round"/><path d="M8 2 Q12 14 10 28" stroke="#f2ead8" stroke-width="1.2" stroke-linecap="round"/><ellipse cx="2" cy="0" rx="6" ry="9" fill="#f2ead8" opacity=".55" transform="rotate(-18)"/><ellipse cx="10" cy="2" rx="5" ry="8" fill="#f2ead8" opacity=".45" transform="rotate(12)"/></g>
+          <g transform="translate(180,16)" opacity=".45"><path d="M0 0 Q-4 12 -2 26" stroke="#f2ead8" stroke-width="1.8" stroke-linecap="round"/><ellipse cx="0" cy="0" rx="5" ry="8" fill="#f2ead8" opacity=".5" transform="rotate(12)"/></g>
+          <!-- Cesto vime -->
+          <ellipse cx="155" cy="186" rx="110" ry="8" fill="rgba(0,0,0,.35)"/>
+          <path d="M82 106 L90 164 L220 164 L228 106 Z" fill="url(#cg2)" stroke="#9e6e3a" stroke-width="1.5"/>
+          <path d="M84 118 L226 118" stroke="#d4a04a" stroke-width="1.2" opacity=".55"/>
+          <path d="M85 130 L225 130" stroke="#c49040" stroke-width="1.2" opacity=".55"/>
+          <path d="M87 142 L223 142" stroke="#d4a04a" stroke-width="1.2" opacity=".55"/>
+          <path d="M88 154 L222 154" stroke="#c49040" stroke-width="1.2" opacity=".55"/>
+          <line x1="100" y1="106" x2="96"  y2="164" stroke="#c9903a" stroke-width="1.1" opacity=".42"/>
+          <line x1="122" y1="106" x2="120" y2="164" stroke="#c9903a" stroke-width="1.1" opacity=".42"/>
+          <line x1="148" y1="106" x2="150" y2="164" stroke="#c9903a" stroke-width="1.1" opacity=".42"/>
+          <line x1="174" y1="106" x2="178" y2="164" stroke="#c9903a" stroke-width="1.1" opacity=".42"/>
+          <line x1="200" y1="106" x2="206" y2="164" stroke="#c9903a" stroke-width="1.1" opacity=".42"/>
+          <rect x="78"  y="100" width="154" height="12" rx="6" fill="url(#cg1)" stroke="#9e6e3a" stroke-width="1.5"/>
+          <rect x="88"  y="162" width="134" height="7"  rx="3.5" fill="#7a5228"/>
+          <path d="M90 110 Q155 102 220 110" stroke="rgba(255,255,255,.18)" stroke-width="2" fill="none"/>
+          <!-- Alça -->
+          <path d="M108 102 Q155 48 202 102" stroke="#9e6e3a" stroke-width="6" fill="none" stroke-linecap="round"/>
+          <path d="M108 102 Q155 48 202 102" stroke="url(#cg1)" stroke-width="3" fill="none" stroke-linecap="round"/>
+          <path d="M108 102 Q155 48 202 102" stroke="rgba(255,255,255,.22)" stroke-width="1" fill="none" stroke-linecap="round" stroke-dasharray="5 4"/>
+          <!-- Laço -->
+          <g class="ribbon-anim" transform="translate(155,68)">
+            <path d="M0 0 C-20-18 -28-8 -18 5 C-10 15 0 8 0 0Z" fill="url(#rg1)" opacity=".95"/>
+            <path d="M0 0 C20-18 28-8 18 5 C10 15 0 8 0 0Z"  fill="url(#rg1)" opacity=".9"/>
+            <circle cx="0" cy="3" r="5" fill="#e9a4ac"/>
+            <circle cx="0" cy="3" r="2.5" fill="#f5ccd4"/>
+            <path d="M-3 8 Q-8 20 -5 28" stroke="#f9d8de" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+            <path d="M3 8 Q8 20 5 28"   stroke="#f9d8de" stroke-width="2" stroke-linecap="round" fill="none" opacity=".85"/>
+          </g>
+          <!-- Tag Bloomé -->
+          <g transform="translate(200,128)">
+            <rect x="-28" y="-12" width="56" height="24" rx="5" fill="rgba(30,18,8,.65)" stroke="rgba(201,168,106,.45)" stroke-width="1"/>
+            <text x="0" y="5" font-family="Cormorant Garamond,serif" font-style="italic" font-size="11" fill="#c9a86a" text-anchor="middle">Bloomé</text>
+          </g>
+          <!-- Brilhos -->
+          <g filter="url(#glow2)">
+            <path d="M240 60 l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z" fill="#f0d890" opacity=".8"/>
+            <path d="M72 50 l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z" fill="#f0d890" opacity=".6"/>
+          </g>
+          <!-- Roda esquerda -->
+          <g transform="translate(112,172)">
+            <circle r="28" fill="url(#wg1)" stroke="#9e6e3a" stroke-width="2.5"/>
+            <circle r="22" fill="none" stroke="#c9903a" stroke-width="1" opacity=".45"/>
+            <g class="wheel-l">
+              <line x1="-22" y1="0" x2="22" y2="0"  stroke="url(#sg1)" stroke-width="2.5"/>
+              <line x1="0" y1="-22" x2="0" y2="22"  stroke="url(#sg1)" stroke-width="2.5"/>
+              <line x1="-15.5" y1="-15.5" x2="15.5" y2="15.5" stroke="url(#sg1)" stroke-width="2"/>
+              <line x1="15.5"  y1="-15.5" x2="-15.5" y2="15.5" stroke="url(#sg1)" stroke-width="2"/>
+              <circle cx="22" cy="0"  r="2.5" fill="#d4a050"/>
+              <circle cx="-22" cy="0" r="2.5" fill="#d4a050"/>
+              <circle cx="0" cy="22"  r="2.5" fill="#d4a050"/>
+              <circle cx="0" cy="-22" r="2.5" fill="#d4a050"/>
+              <circle r="7" fill="#c9903a" stroke="#1e130a" stroke-width="1.5"/>
+              <circle r="3.5" fill="#f0d070"/>
+            </g>
+            <circle r="28" fill="none" stroke="#1a0e06" stroke-width="4"/>
+            <circle r="26" fill="none" stroke="rgba(201,168,106,.28)" stroke-width="1.5"/>
+          </g>
+          <!-- Roda direita -->
+          <g transform="translate(198,172)">
+            <circle r="28" fill="url(#wg1)" stroke="#9e6e3a" stroke-width="2.5"/>
+            <circle r="22" fill="none" stroke="#c9903a" stroke-width="1" opacity=".45"/>
+            <g class="wheel-r">
+              <line x1="-22" y1="0" x2="22" y2="0"  stroke="url(#sg1)" stroke-width="2.5"/>
+              <line x1="0" y1="-22" x2="0" y2="22"  stroke="url(#sg1)" stroke-width="2.5"/>
+              <line x1="-15.5" y1="-15.5" x2="15.5" y2="15.5" stroke="url(#sg1)" stroke-width="2"/>
+              <line x1="15.5"  y1="-15.5" x2="-15.5" y2="15.5" stroke="url(#sg1)" stroke-width="2"/>
+              <circle cx="22" cy="0"  r="2.5" fill="#d4a050"/>
+              <circle cx="-22" cy="0" r="2.5" fill="#d4a050"/>
+              <circle cx="0" cy="22"  r="2.5" fill="#d4a050"/>
+              <circle cx="0" cy="-22" r="2.5" fill="#d4a050"/>
+              <circle r="7" fill="#c9903a" stroke="#1e130a" stroke-width="1.5"/>
+              <circle r="3.5" fill="#f0d070"/>
+            </g>
+            <circle r="28" fill="none" stroke="#1a0e06" stroke-width="4"/>
+            <circle r="26" fill="none" stroke="rgba(201,168,106,.28)" stroke-width="1.5"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <!-- /cena carrinho -->
+
+  <!-- Rodapé legal -->
+  <div class="footer-bottom">
+    <div style="max-width:1280px;margin:0 auto;padding:18px 40px;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;align-items:center">
+      <div style="color:rgba(251,246,238,.42);font-size:12px">© 2026 Bloomé Atelier Floral · Feito com pétalas em São Paulo</div>
+      <div style="display:flex;gap:24px">
+        <a href="#" class="story-link" style="color:rgba(251,246,238,.42);font-size:12px;text-decoration:none" onmouseover="this.style.color='rgba(251,246,238,.75)'" onmouseout="this.style.color='rgba(251,246,238,.42)'">Privacidade</a>
+        <a href="#" class="story-link" style="color:rgba(251,246,238,.42);font-size:12px;text-decoration:none" onmouseover="this.style.color='rgba(251,246,238,.75)'" onmouseout="this.style.color='rgba(251,246,238,.42)'">Termos de uso</a>
+        <a href="#" class="story-link" style="color:rgba(251,246,238,.42);font-size:12px;text-decoration:none" onmouseover="this.style.color='rgba(251,246,238,.75)'" onmouseout="this.style.color='rgba(251,246,238,.42)'">Cookies</a>
+      </div>
+    </div>
+  </div>
+
+</footer>
+
+<!-- ============================================================
+     SCRIPTS — carregados ao final para performance
+     ============================================================ -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="main.js"></script>
+
+</body>
+</html>
